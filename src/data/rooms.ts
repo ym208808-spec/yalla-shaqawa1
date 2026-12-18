@@ -41,6 +41,15 @@ paintRect(boulevardTiles, 11, 0, 12, 21, 'asphalt'); // Dark coastal boardwalk s
 paintRect(boulevardTiles, 13, 0, 15, 21, 'sand'); // Smooth off-white / cream-beige beach sand
 paintRect(boulevardTiles, 16, 0, 21, 21, 'water'); // Continuous calm blue sea (no blocky pier protrusion)
 
+const beachTiles = createGrid(14, 14, 'sand');
+paintRect(beachTiles, 9, 0, 13, 13, 'water');
+paintRect(beachTiles, 8, 0, 8, 13, 'cobble');
+
+const harborTiles = createGrid(14, 14, 'pier');
+paintRect(harborTiles, 9, 0, 13, 13, 'water');
+paintRect(harborTiles, 8, 0, 8, 13, 'cobble');
+paintRect(harborTiles, 1, 13, 7, 13, 'cobble');
+
 // 2. مقهى الفانوس (Lantern Café)
 const cafeTiles = createGrid(12, 12, 'wood');
 paintRect(cafeTiles, 1, 1, 4, 3, 'marble');
@@ -116,7 +125,7 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
       { id: 'hedge_7', type: 'hedge', x: 6, y: 18 },
       { id: 'hedge_8', type: 'hedge', x: 6, y: 20 },
       { id: 'park_tree_1', type: 'park_tree', x: 1, y: 13 },
-      { id: 'park_tree_2', type: 'park_tree', x: 5, y: 13 },
+      { id: 'christmas_tree_park', type: 'christmas_tree', x: 5, y: 13 },
       { id: 'park_tree_3', type: 'park_tree', x: 1, y: 19 },
       { id: 'park_tree_4', type: 'park_tree', x: 5, y: 19 },
       { id: 'flower_1', type: 'flower_bed', x: 1, y: 14 },
@@ -269,7 +278,7 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
         interactAction: { type: 'portal', targetRoom: 'apartment' },
       },
       {
-        id: 'portal_cafe',
+        id: 'city_entrance_cafe',
         type: 'portal_sign',
         x: 5,
         y: 5,
@@ -277,7 +286,7 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
         interactAction: { type: 'portal', targetRoom: 'cafe' },
       },
       {
-        id: 'portal_boutique',
+        id: 'city_entrance_boutique',
         type: 'portal_sign',
         x: 5,
         y: 3,
@@ -293,12 +302,28 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
         interactAction: { type: 'portal', targetRoom: 'furniture_shop' },
       },
       {
-        id: 'portal_restaurant',
+        id: 'city_entrance_restaurant',
         type: 'portal_sign',
         x: 5,
         y: 1,
         label: 'دخول المطعم',
         interactAction: { type: 'portal', targetRoom: 'restaurant' },
+      },
+      {
+        id: 'city_entrance_harbor',
+        type: 'portal_sign',
+        x: 10,
+        y: 1,
+        label: 'الميناء',
+        interactAction: { type: 'portal', targetRoom: 'harbor' },
+      },
+      {
+        id: 'city_entrance_beach',
+        type: 'portal_sign',
+        x: 14,
+        y: 10,
+        label: 'شاطئ الغروب',
+        interactAction: { type: 'portal', targetRoom: 'beach' },
       },
       {
         id: 'portal_cinema',
@@ -340,6 +365,83 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
         },
       },
     ],
+  },
+
+  beach: {
+    id: 'beach',
+    name: 'شاطئ الغروب',
+    subtitle: 'شاطئ هادئ للسباحة والصيد والاسترخاء',
+    width: 14,
+    height: 14,
+    ambientTop: '#8ED9FF',
+    ambientBottom: '#FFE7A3',
+    wallColorLeft: '#E8D4AF',
+    wallColorRight: '#D5BD94',
+    hasWalls: false,
+    spawnX: 6,
+    spawnY: 4,
+    tiles: beachTiles,
+    props: [
+      { id: 'beach_palm', type: 'palm', x: 2, y: 2 },
+      { id: 'beach_umbrella_1', type: 'umbrella', x: 4, y: 3 },
+      { id: 'beach_lounger_1', type: 'lounger', x: 3, y: 3, sittable: true, seatDirection: 'SE', label: 'كرسي الشاطئ' },
+      { id: 'beach_umbrella_2', type: 'umbrella', x: 7, y: 6 },
+      { id: 'beach_lounger_2', type: 'lounger', x: 6, y: 6, sittable: true, seatDirection: 'SE', label: 'كرسي الشاطئ' },
+      { id: 'beach_umbrella_3', type: 'umbrella', x: 4, y: 9 },
+      { id: 'beach_lounger_3', type: 'lounger', x: 3, y: 9, sittable: true, seatDirection: 'SE', label: 'كرسي الشاطئ' },
+      { id: 'beach_umbrella_4', type: 'umbrella', x: 7, y: 12 },
+      { id: 'beach_lounger_4', type: 'lounger', x: 6, y: 12, sittable: true, seatDirection: 'SE', label: 'كرسي الشاطئ' },
+      { id: 'beach_boat', type: 'fishing_boat', x: 11, y: 5 },
+      {
+        id: 'beach_exit',
+        type: 'portal_sign',
+        x: 1,
+        y: 12,
+        label: 'عودة إلى المدينة',
+        interactAction: { type: 'portal', targetRoom: 'boulevard' },
+      },
+    ],
+    npcs: [],
+  },
+
+  harbor: {
+    id: 'harbor',
+    name: 'الميناء',
+    subtitle: 'رصيف المدينة ومراكب الصيد',
+    width: 14,
+    height: 14,
+    ambientTop: '#82D4FF',
+    ambientBottom: '#C8F0E8',
+    wallColorLeft: '#C08B59',
+    wallColorRight: '#94613B',
+    hasWalls: false,
+    spawnX: 6,
+    spawnY: 7,
+    tiles: harborTiles,
+    props: [
+      { id: 'harbor_boat_1', type: 'fishing_boat', x: 10, y: 4 },
+      { id: 'harbor_boat_2', type: 'fishing_boat', x: 11, y: 9, rotation: 1 },
+      { id: 'harbor_lamp_1', type: 'lamppost', x: 2, y: 3 },
+      { id: 'harbor_lamp_2', type: 'lamppost', x: 7, y: 10 },
+      {
+        id: 'harbor_bench',
+        type: 'bench',
+        x: 4,
+        y: 7,
+        sittable: true,
+        seatDirection: 'SE',
+        label: 'مقعد الميناء',
+      },
+      {
+        id: 'harbor_exit',
+        type: 'portal_sign',
+        x: 2,
+        y: 12,
+        label: 'عودة إلى المدينة',
+        interactAction: { type: 'portal', targetRoom: 'boulevard' },
+      },
+    ],
+    npcs: [],
   },
 
   cafe: {

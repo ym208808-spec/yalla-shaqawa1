@@ -62,6 +62,13 @@ const TILE_PALETTE: Record<TileType, { top: string; accent: string; left: string
   void: { top: 'transparent', alt: 'transparent', accent: 'transparent', left: 'transparent', right: 'transparent' } as never,
 };
 
+const LOUNGER_PALETTE = [
+  { deck: '#EF4444', outline: '#991B1B', towel: '#FECACA', towelOutline: '#DC2626', bolster: '#F87171' },
+  { deck: '#FACC15', outline: '#A16207', towel: '#FEF3C7', towelOutline: '#CA8A04', bolster: '#FDE047' },
+  { deck: '#3B82F6', outline: '#1D4ED8', towel: '#BFDBFE', towelOutline: '#2563EB', bolster: '#60A5FA' },
+  { deck: '#F97316', outline: '#C2410C', towel: '#FED7AA', towelOutline: '#EA580C', bolster: '#FB923C' },
+];
+
 function tileHash(gx: number, gy: number, salt = 0): number {
   const n = Math.sin(gx * 127.1 + gy * 311.7 + salt * 74.7) * 43758.5453123;
   return n - Math.floor(n);
@@ -1044,6 +1051,24 @@ function drawRoomWalls(
           'rgba(12,74,110,0.35)'
         );
       }
+
+      const sign = pFront(0.48);
+      ctx.save();
+      ctx.translate(sign.x, sign.y - 62);
+      ctx.transform(1, -0.5, 0, 1, 0, 0);
+      ctx.fillStyle = '#075985';
+      ctx.strokeStyle = '#E0F2FE';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(-29, -9, 58, 18, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 10px Cairo, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('الميناء', 0, 0);
+      ctx.restore();
     }
 
     // A4. Sandy Beach Stone Retaining Wall (gx = 13.0..16.0, gy = -0.35..0.0)
@@ -2940,6 +2965,8 @@ function drawProp(
     }
 
     case 'lounger': {
+      const chairIndex = Number(prop.id.match(/([1-4])$/)?.[1] || 1) - 1;
+      const chairColor = LOUNGER_PALETTE[chairIndex] || LOUNGER_PALETTE[0];
       // Honey-brown wooden beach lounger with white head pillow, blue middle towel & yellow foot roll
       ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
       ctx.beginPath();
@@ -2962,8 +2989,8 @@ function drawProp(
       });
 
       // Angled wooden backrest + flat bed deck
-      ctx.fillStyle = '#D97706';
-      ctx.strokeStyle = '#78350F';
+      ctx.fillStyle = chairColor.deck;
+      ctx.strokeStyle = chairColor.outline;
       ctx.lineWidth = 1.4;
       // Reclined backrest
       ctx.beginPath();
@@ -2998,14 +3025,14 @@ function drawProp(
       ctx.stroke();
 
       // Folded sky-blue middle cushion / towel
-      ctx.fillStyle = '#38BDF8';
-      ctx.strokeStyle = '#0369A1';
+      ctx.fillStyle = chairColor.towel;
+      ctx.strokeStyle = chairColor.towelOutline;
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.roundRect(cx - 7, cy - 9, 12, 6, 2);
       ctx.fill();
       ctx.stroke();
-      ctx.strokeStyle = '#7DD3FC';
+      ctx.strokeStyle = '#FFFFFF';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(cx - 6, cy - 7);
@@ -3013,14 +3040,14 @@ function drawProp(
       ctx.stroke();
 
       // Rolled bright yellow foot towel / bolster
-      ctx.fillStyle = '#FACC15';
-      ctx.strokeStyle = '#A16207';
+      ctx.fillStyle = chairColor.bolster;
+      ctx.strokeStyle = chairColor.outline;
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.ellipse(cx + 11, cy - 1.5, 6.2, 3.6, -0.35, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#EAB308';
+      ctx.fillStyle = chairColor.deck;
       ctx.beginPath();
       ctx.arc(cx + 14.5, cy - 2.6, 2.3, 0, Math.PI * 2);
       ctx.fill();
@@ -3080,6 +3107,31 @@ function drawProp(
     }
 
     case 'portal_sign': {
+      if (prop.id.startsWith('city_entrance_')) {
+        const pulse = (Math.sin(time * 0.004) + 1) / 2;
+        const glow = ctx.createRadialGradient(cx, cy, 1, cx, cy, 31);
+        glow.addColorStop(0, `rgba(59, 130, 246, ${0.38 + pulse * 0.18})`);
+        glow.addColorStop(1, 'rgba(59, 130, 246, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 2, 31, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(37, 99, 235, 0.72)';
+        ctx.strokeStyle = '#DBEAFE';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 1, 21, 10.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.82)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 1, 13, 6, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        break;
+      }
+
       const bob = Math.sin(time * 0.004) * 3;
       ctx.beginPath();
       ctx.ellipse(cx, cy, 20, 10, 0, 0, Math.PI * 2);
@@ -3536,6 +3588,61 @@ function drawProp(
       ctx.beginPath();
       ctx.arc(cx + 2, cy - 16, 1.8, 0, Math.PI * 2);
       ctx.fill();
+      break;
+    }
+
+    case 'christmas_tree': {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+      ctx.beginPath();
+      ctx.ellipse(cx + 2, cy + 2, 25, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#854D27';
+      ctx.fillRect(cx - 4, cy - 15, 8, 20);
+      const tiers = [
+        { y: -20, width: 35, height: 24, color: '#166534' },
+        { y: -34, width: 29, height: 22, color: '#15803D' },
+        { y: -48, width: 23, height: 20, color: '#16A34A' },
+        { y: -60, width: 16, height: 18, color: '#22C55E' },
+      ];
+      tiers.forEach((tier, index) => {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + tier.y - tier.height);
+        ctx.lineTo(cx + tier.width / 2, cy + tier.y + 4);
+        ctx.lineTo(cx - tier.width / 2, cy + tier.y + 4);
+        ctx.closePath();
+        ctx.fillStyle = tier.color;
+        ctx.strokeStyle = '#14532D';
+        ctx.lineWidth = 1.4;
+        ctx.fill();
+        ctx.stroke();
+
+        for (let ornament = 0; ornament < 3; ornament++) {
+          const ox = cx + (ornament - 1) * (tier.width / 4);
+          const oy = cy + tier.y - 2 + ((ornament + index) % 2) * 7;
+          ctx.beginPath();
+          ctx.arc(ox, oy, 2.3, 0, Math.PI * 2);
+          ctx.fillStyle = ['#FACC15', '#EF4444', '#38BDF8'][(ornament + index) % 3];
+          ctx.fill();
+        }
+      });
+
+      ctx.save();
+      ctx.translate(cx, cy - 83);
+      ctx.rotate(Math.PI / 5);
+      ctx.fillStyle = '#FACC15';
+      ctx.shadowColor = '#FDE68A';
+      ctx.shadowBlur = 9;
+      ctx.fillRect(-4, -4, 8, 8);
+      ctx.restore();
+
+      ctx.fillStyle = '#DC2626';
+      ctx.fillRect(cx - 19, cy - 5, 13, 10);
+      ctx.fillStyle = '#FACC15';
+      ctx.fillRect(cx + 7, cy - 7, 15, 12);
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fillRect(cx - 14, cy - 7, 3, 14);
+      ctx.fillRect(cx + 13, cy - 9, 3, 16);
       break;
     }
 

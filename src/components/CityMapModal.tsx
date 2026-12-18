@@ -16,6 +16,7 @@ const PUBLIC_ROOMS: RoomId[] = [
   'boutique',
   'furniture_shop',
   'beach',
+  'harbor',
   'restaurant',
   'apartment',
 ];

@@ -1,5 +1,7 @@
 export type RoomId =
   | 'boulevard'
+  | 'beach'
+  | 'harbor'
   | 'garden'
   | 'cinema_lobby'
   | 'cinema_hall'
@@ -235,6 +237,7 @@ export type PropType =
   | 'fountain'
   | 'palm'
   | 'park_tree'
+  | 'christmas_tree'
   | 'flower_bed'
   | 'bench'
   | 'lamppost'

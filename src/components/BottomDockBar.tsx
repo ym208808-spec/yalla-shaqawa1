@@ -1,4 +1,17 @@
 import { useState } from 'react';
+import {
+  Backpack,
+  Gift,
+  Home,
+  Search,
+  Settings,
+  Shirt,
+  Smartphone,
+  Smile,
+  Trophy,
+  UserRound,
+  type LucideIcon,
+} from 'lucide-react';
 
 interface BottomDockBarProps {
   chatText: string;
@@ -14,6 +27,27 @@ interface BottomDockBarProps {
   onOpenAchievements: () => void;
   onGoHouse: () => void;
   onOpenSettings: () => void;
+}
+
+interface DockIconButtonProps {
+  label: string;
+  icon: LucideIcon;
+  tint: string;
+  onClick: () => void;
+}
+
+function DockIconButton({ label, icon: Icon, tint, onClick }: DockIconButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 shadow-inner transition hover:-translate-y-0.5 hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/70 sm:h-10 sm:w-10"
+    >
+      <Icon className={`h-3.5 w-3.5 sm:h-[18px] sm:w-[18px] ${tint}`} strokeWidth={2.5} />
+    </button>
+  );
 }
 
 export function BottomDockBar({
@@ -32,86 +66,16 @@ export function BottomDockBar({
   onOpenSettings,
 }: BottomDockBarProps) {
   const [chatFocused, setChatFocused] = useState(false);
-  const showInputVisual = chatFocused || chatText.length > 0;
 
   return (
     <div
-      dir="ltr"
-      className="fixed bottom-2 left-1/2 -translate-x-1/2 z-30 w-[min(98vw,920px)] select-none pointer-events-auto"
+      dir="rtl"
+      className="fixed bottom-[calc(0.5rem+env(safe-area-inset-bottom))] left-1/2 z-30 w-[min(98vw,980px)] -translate-x-1/2 select-none"
     >
-      <div
-        className="relative w-full overflow-hidden drop-shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
-        style={{ aspectRatio: '1565 / 134' }}
-      >
-        {/* Exact untouched image crop preserving 100% original aspect ratio, colors, icons & gloss */}
-        <img
-          src="/assets/aistudio/1797525217303_ba543470.png"
-          alt="شريط التحكم"
-          draggable={false}
-          className="absolute max-w-none pointer-events-none select-none"
-          style={{
-            width: '108.3067%',
-            height: '429.8507%',
-            left: '-8.2428%',
-            top: '-159.7015%',
-          }}
-        />
-
-        {/* 1. Smartphone: Facebook & WhatsApp 1-on-1 private chat */}
-        <button
-          type="button"
-          onClick={onOpenPhone}
-          title="الموبايل (واتساب وفيسبوك)"
-          aria-label="الموبايل"
-          className="absolute top-[6%] h-[88%] rounded-full bg-transparent hover:bg-white/10 active:bg-white/20 transition-colors cursor-pointer focus:outline-none"
-          style={{ left: '1.4%', width: '6.5%' }}
-        />
-
-        {/* 2. Pink Gift: Send gifts to nearby friends */}
-        <button
-          type="button"
-          onClick={onOpenGift}
-          title="الهدايا (إرسال هدية للأصدقاء)"
-          aria-label="الهدايا"
-          className="absolute top-[6%] h-[88%] rounded-full bg-transparent hover:bg-white/10 active:bg-white/20 transition-colors cursor-pointer focus:outline-none"
-          style={{ left: '8.2%', width: '6.6%' }}
-        />
-
-        {/* 3. Blue Shirt: Wardrobe & Clothes Shop */}
-        <button
-          type="button"
-          onClick={onOpenWardrobe}
-          title="الدولاب والملابس"
-          aria-label="الدولاب والملابس"
-          className="absolute top-[6%] h-[88%] rounded-full bg-transparent hover:bg-white/10 active:bg-white/20 transition-colors cursor-pointer focus:outline-none"
-          style={{ left: '15.0%', width: '5.8%' }}
-        />
-
-        {/* 4. Backpack: Bag (Fish, Gifts, Rods, Furniture) */}
-        <button
-          type="button"
-          onClick={onOpenBag}
-          title="الشنطة والمخزون"
-          aria-label="الشنطة والمخزون"
-          className="absolute top-[6%] h-[88%] rounded-full bg-transparent hover:bg-white/10 active:bg-white/20 transition-colors cursor-pointer focus:outline-none"
-          style={{ left: '21.0%', width: '6.0%' }}
-        />
-
-        {/* 5. Purple Dancer: Poses & Animations */}
-        <button
-          type="button"
-          onClick={onTogglePoses}
-          title="الرقص والحركات"
-          aria-label="الرقص والحركات"
-          className="absolute top-[6%] h-[88%] rounded-full bg-transparent hover:bg-white/10 active:bg-white/20 transition-colors cursor-pointer focus:outline-none"
-          style={{ left: '27.2%', width: '5.8%' }}
-        />
-
-        {/* 6. Center Public Chat Capsule ("اكتب ما تريد معرفه هنا ...") */}
+      <div className="flex flex-col gap-1.5 rounded-[22px] border border-white/30 bg-slate-950/45 p-2 shadow-[0_12px_36px_rgba(15,23,42,0.42)] ring-1 ring-white/10 backdrop-blur-xl sm:flex-row sm:items-center sm:gap-2">
         <form
           onSubmit={onSubmitChat}
-          className="absolute flex items-center"
-          style={{ left: '34.2%', width: '30.2%', top: '14%', height: '72%' }}
+          className="order-1 flex min-w-0 flex-1 items-center sm:order-2 sm:min-w-[180px]"
         >
           <input
             dir="rtl"
@@ -121,65 +85,33 @@ export function BottomDockBar({
             onChange={(e) => onChatTextChange(e.target.value)}
             onFocus={() => setChatFocused(true)}
             onBlur={() => setChatFocused(false)}
-            placeholder={showInputVisual ? 'اكتب ما تريد معرفه هنا ...' : ''}
+            placeholder="اكتب ما تريد معرفته هنا ..."
             aria-label="الشات العام"
-            className={`w-full h-full rounded-full px-3 sm:px-4 text-center text-[11px] sm:text-xs font-bold focus:outline-none transition-colors ${
-              showInputVisual
-                ? 'bg-[#666A78] text-white placeholder-white/75 shadow-inner'
-                : 'bg-transparent text-transparent caret-white'
+            className={`h-9 w-full rounded-full border px-4 text-center text-xs font-bold text-white placeholder:text-white/70 focus:outline-none focus:ring-2 focus:ring-sky-200/80 ${
+              chatFocused
+                ? 'border-sky-200/80 bg-slate-800/80 shadow-inner'
+                : 'border-white/20 bg-white/10'
             }`}
           />
         </form>
 
-        {/* 7. Magnifying Glass with People: Search Friends & Teleport */}
-        <button
-          type="button"
-          onClick={onOpenFriends}
-          title="البحث عن الأصدقاء"
-          aria-label="البحث عن الأصدقاء"
-          className="absolute top-[6%] h-[88%] rounded-full bg-transparent hover:bg-white/10 active:bg-white/20 transition-colors cursor-pointer focus:outline-none"
-          style={{ left: '65.8%', width: '6.4%' }}
-        />
+        <div className="order-2 flex items-center justify-between gap-1 sm:contents">
+          <div className="order-1 flex items-center gap-0.5 sm:order-3 sm:gap-1">
+            <DockIconButton label="الموبايل" icon={Smartphone} tint="text-cyan-100" onClick={onOpenPhone} />
+            <DockIconButton label="الهدايا" icon={Gift} tint="text-pink-300" onClick={onOpenGift} />
+            <DockIconButton label="الدولاب والملابس" icon={Shirt} tint="text-sky-200" onClick={onOpenWardrobe} />
+            <DockIconButton label="الشنطة والمخزون" icon={Backpack} tint="text-amber-200" onClick={onOpenBag} />
+            <DockIconButton label="الرقص والحركات" icon={UserRound} tint="text-violet-300" onClick={onTogglePoses} />
+          </div>
 
-        {/* 8. Sunglasses Smiley: Player Mood */}
-        <button
-          type="button"
-          onClick={onToggleMood}
-          title="حالتي ومشاعري"
-          aria-label="حالتي ومشاعري"
-          className="absolute top-[6%] h-[88%] rounded-full bg-transparent hover:bg-white/10 active:bg-white/20 transition-colors cursor-pointer focus:outline-none"
-          style={{ left: '72.4%', width: '6.2%' }}
-        />
-
-        {/* 9. Golden Trophy: Achievements */}
-        <button
-          type="button"
-          onClick={onOpenAchievements}
-          title="الإنجازات والجوائز"
-          aria-label="الإنجازات والجوائز"
-          className="absolute top-[6%] h-[88%] rounded-full bg-transparent hover:bg-white/10 active:bg-white/20 transition-colors cursor-pointer focus:outline-none"
-          style={{ left: '78.8%', width: '6.4%' }}
-        />
-
-        {/* 10. House with Palm Tree: My House */}
-        <button
-          type="button"
-          onClick={onGoHouse}
-          title="بيتي"
-          aria-label="بيتي"
-          className="absolute top-[6%] h-[88%] rounded-full bg-transparent hover:bg-white/10 active:bg-white/20 transition-colors cursor-pointer focus:outline-none"
-          style={{ left: '85.4%', width: '7.0%' }}
-        />
-
-        {/* 11. White Gear: Settings */}
-        <button
-          type="button"
-          onClick={onOpenSettings}
-          title="الإعدادات"
-          aria-label="الإعدادات"
-          className="absolute top-[6%] h-[88%] rounded-full bg-transparent hover:bg-white/10 active:bg-white/20 transition-colors cursor-pointer focus:outline-none"
-          style={{ left: '92.8%', width: '6.2%' }}
-        />
+          <div className="order-2 flex items-center gap-0.5 sm:order-1 sm:gap-1">
+            <DockIconButton label="البحث عن الأصدقاء" icon={Search} tint="text-sky-100" onClick={onOpenFriends} />
+            <DockIconButton label="حالتي ومشاعري" icon={Smile} tint="text-amber-100" onClick={onToggleMood} />
+            <DockIconButton label="الإنجازات والجوائز" icon={Trophy} tint="text-yellow-200" onClick={onOpenAchievements} />
+            <DockIconButton label="بيتي" icon={Home} tint="text-emerald-100" onClick={onGoHouse} />
+            <DockIconButton label="الإعدادات" icon={Settings} tint="text-slate-100" onClick={onOpenSettings} />
+          </div>
+        </div>
       </div>
     </div>
   );

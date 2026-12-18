@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Camera,
   Check,
+  DoorOpen,
   Droplets,
   Fish,
   Gift,
@@ -242,6 +243,7 @@ export default function App() {
   const [muted, setMuted] = useState(false);
   const [jukeboxOn, setJukeboxOn] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [nearbyEntranceId, setNearbyEntranceId] = useState<string | null>(null);
 
   // Decorate apartment mode & colors
   const [decorateMode, setDecorateMode] = useState(false);
@@ -269,6 +271,7 @@ export default function App() {
   });
   const remotePlayersRef = useRef<Map<string, PlayerState>>(new Map());
   const pathQueueRef = useRef<{ x: number; y: number }[]>([]);
+  const nearbyEntranceIdRef = useRef<string | null>(null);
   const pendingInteractionRef = useRef<
     | { kind: 'portal'; targetRoom: RoomId }
     | { kind: 'seat'; seatId: string; direction: Direction }
@@ -462,6 +465,8 @@ export default function App() {
     setSeaFishing({ phase: 'idle' });
     pathQueueRef.current = [];
     pendingInteractionRef.current = null;
+    nearbyEntranceIdRef.current = null;
+    setNearbyEntranceId(null);
     setDecorateMode(false);
     setSelectedFurnItemId(null);
     setShowHouseThemePicker(false);
@@ -1627,7 +1632,12 @@ export default function App() {
                   pr.interactAction?.type === 'portal'
               );
               if (portal && portal.interactAction?.type === 'portal') {
-                travelToRoom(portal.interactAction.targetRoom);
+                if (roomId === 'boulevard' && portal.id.startsWith('city_entrance_')) {
+                  nearbyEntranceIdRef.current = portal.id;
+                  setNearbyEntranceId(portal.id);
+                } else {
+                  travelToRoom(portal.interactAction.targetRoom);
+                }
               }
             }
           }
@@ -1635,6 +1645,20 @@ export default function App() {
           lp.x += (dx / dist) * speed * dt;
           lp.y += (dy / dist) * speed * dt;
         }
+      }
+
+      const nearbyEntrance =
+        roomId === 'boulevard'
+          ? currentRoom.props.find(
+              (prop) =>
+                prop.id.startsWith('city_entrance_') &&
+                Math.hypot(lp.x - prop.x, lp.y - prop.y) <= 0.85
+            )
+          : undefined;
+      const nextEntranceId = nearbyEntrance?.id || null;
+      if (nearbyEntranceIdRef.current !== nextEntranceId) {
+        nearbyEntranceIdRef.current = nextEntranceId;
+        setNearbyEntranceId(nextEntranceId);
       }
 
       // Smoothly interpolate remote players
@@ -1717,6 +1741,7 @@ export default function App() {
     jukeboxOn,
     sendMessage,
     travelToRoom,
+    roomId,
   ]);
 
   // Convert client mouse coords to grid tile
@@ -1851,10 +1876,17 @@ export default function App() {
       if (prop.interactAction) {
         const act = prop.interactAction;
         if (act.type === 'portal') {
+          const isCityEntrance =
+            roomId === 'boulevard' && prop.id.startsWith('city_entrance_');
           const path = findPath(currentRoom, lp.x, lp.y, prop.x, prop.y, apartmentProps);
           if (path.length > 0) {
             pathQueueRef.current = path;
-            pendingInteractionRef.current = { kind: 'portal', targetRoom: act.targetRoom };
+            pendingInteractionRef.current = isCityEntrance
+              ? null
+              : { kind: 'portal', targetRoom: act.targetRoom };
+          } else if (isCityEntrance) {
+            nearbyEntranceIdRef.current = prop.id;
+            setNearbyEntranceId(prop.id);
           } else {
             travelToRoom(act.targetRoom);
           }
@@ -2064,6 +2096,18 @@ export default function App() {
     acc[id] = (acc[id] || 0) + 1;
     return acc;
   }, {});
+  const nearbyEntrance =
+    roomId === 'boulevard'
+      ? currentRoom.props.find(
+          (prop) =>
+            prop.id === nearbyEntranceId &&
+            prop.interactAction?.type === 'portal'
+        )
+      : undefined;
+  const entranceTarget =
+    nearbyEntrance?.interactAction?.type === 'portal'
+      ? nearbyEntrance.interactAction.targetRoom
+      : null;
 
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-black">
@@ -2076,6 +2120,18 @@ export default function App() {
         onWheel={handleWheel}
         className="block w-full h-full cursor-pointer touch-none"
       />
+
+      {nearbyEntrance && entranceTarget && (
+        <button
+          type="button"
+          onClick={() => travelToRoom(entranceTarget)}
+          className="fixed bottom-28 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/70 bg-gradient-to-r from-blue-600 to-sky-500 px-5 py-3 text-sm font-extrabold text-white shadow-[0_8px_28px_rgba(14,116,200,0.4)] backdrop-blur-md transition hover:scale-[1.03] hover:from-blue-500 hover:to-sky-400 focus:outline-none focus:ring-4 focus:ring-sky-200/70"
+          aria-label={nearbyEntrance.label || 'دخول المكان'}
+        >
+          <DoorOpen className="h-5 w-5" />
+          <span>{nearbyEntrance.label || 'دخول المكان'}</span>
+        </button>
+      )}
 
       {/* Top HUD Bar: Gold Coins & Gems (+ Officer shortcut) in top-right (RTL start), keeping top-left clear for Profile Bubble */}
       <header className="fixed top-2.5 left-3 right-3 z-30 flex items-start justify-start gap-2 pointer-events-none">
