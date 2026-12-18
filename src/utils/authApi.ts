@@ -1,5 +1,6 @@
 import type { AuthSessionInfo, AvatarAppearance, SaveProfile } from '../types/game';
 import { sanitizeLoadedProfile } from './storage';
+import { apiUrl } from './apiUrl';
 
 let inMemoryAuthToken: string | null = null;
 
@@ -23,7 +24,7 @@ export function clearMemoryAuthToken() {
 export async function checkEmailAvailability(
   email: string
 ): Promise<{ available: boolean; email?: string; error?: string }> {
-  const res = await fetch('/api/auth/check-email', {
+  const res = await fetch(apiUrl('/api/auth/check-email'), {
     method: 'POST',
     credentials: 'include',
     headers: buildHeaders(true),
@@ -47,7 +48,7 @@ export async function checkCharacterNameAvailability(
 ): Promise<{ valid: boolean; available: boolean; reason?: string }> {
   const params = new URLSearchParams({ name });
   if (excludePlayerId) params.set('excludePlayerId', excludePlayerId);
-  const res = await fetch(`/api/auth/check-name?${params.toString()}`, {
+  const res = await fetch(apiUrl(`/api/auth/check-name?${params.toString()}`), {
     method: 'GET',
     credentials: 'include',
     headers: buildHeaders(false),
@@ -69,7 +70,7 @@ export async function checkCharacterNameAvailability(
 
 export async function fetchCurrentSession(): Promise<AuthSessionInfo | null> {
   try {
-    const res = await fetch('/api/auth/me', {
+    const res = await fetch(apiUrl('/api/auth/me'), {
       method: 'GET',
       credentials: 'include',
       headers: buildHeaders(false),
@@ -89,7 +90,7 @@ export async function loginAccount(
   password: string
 ): Promise<{ ok: true; session: AuthSessionInfo } | { ok: false; error: string }> {
   try {
-    const res = await fetch('/api/auth/login', {
+    const res = await fetch(apiUrl('/api/auth/login'), {
       method: 'POST',
       credentials: 'include',
       headers: buildHeaders(true),
@@ -128,7 +129,7 @@ export async function registerAccount(payload: {
   avatar: AvatarAppearance;
 }): Promise<{ ok: true; session: AuthSessionInfo } | { ok: false; error: string }> {
   try {
-    const res = await fetch('/api/auth/register', {
+    const res = await fetch(apiUrl('/api/auth/register'), {
       method: 'POST',
       credentials: 'include',
       headers: buildHeaders(true),
@@ -164,7 +165,7 @@ export async function saveServerProfile(
   patch: Omit<Partial<SaveProfile>, 'profileImage'> & { profileImage?: string | null }
 ): Promise<{ ok: true; profile: SaveProfile } | { ok: false; error: string; status?: number }> {
   try {
-    const res = await fetch('/api/profile', {
+    const res = await fetch(apiUrl('/api/profile'), {
       method: 'PUT',
       credentials: 'include',
       headers: buildHeaders(true),
@@ -193,7 +194,7 @@ export async function saveServerProfile(
 
 export async function logoutAccount(): Promise<void> {
   try {
-    await fetch('/api/auth/logout', {
+    await fetch(apiUrl('/api/auth/logout'), {
       method: 'POST',
       credentials: 'include',
       headers: buildHeaders(false),
@@ -207,7 +208,7 @@ export async function linkPartnerByQuery(
   query: string
 ): Promise<{ ok: true; profile: SaveProfile } | { ok: false; error: string }> {
   try {
-    const res = await fetch('/api/profile/partner', {
+    const res = await fetch(apiUrl('/api/profile/partner'), {
       method: 'POST',
       credentials: 'include',
       headers: buildHeaders(true),
@@ -229,7 +230,7 @@ export async function unlinkPartner(): Promise<
   { ok: true; profile: SaveProfile } | { ok: false; error: string }
 > {
   try {
-    const res = await fetch('/api/profile/partner', {
+    const res = await fetch(apiUrl('/api/profile/partner'), {
       method: 'DELETE',
       credentials: 'include',
       headers: buildHeaders(false),
@@ -255,7 +256,7 @@ export async function submitChatReport(payload: {
   reason?: string;
 }): Promise<{ ok: boolean; error?: string }> {
   try {
-    const res = await fetch('/api/reports', {
+    const res = await fetch(apiUrl('/api/reports'), {
       method: 'POST',
       credentials: 'include',
       headers: buildHeaders(true),
@@ -277,7 +278,7 @@ export async function fetchModerationDashboard(mode: 'admin' | 'officer'): Promi
 }> {
   try {
     const endpoint = mode === 'admin' ? '/api/admin/dashboard' : '/api/officer/dashboard';
-    const res = await fetch(endpoint, {
+    const res = await fetch(apiUrl(endpoint), {
       method: 'GET',
       credentials: 'include',
       headers: buildHeaders(false),
@@ -306,7 +307,7 @@ export async function jailPlayerById(
   durationMinutes = 0
 ): Promise<{ ok: boolean; error?: string }> {
   try {
-    const res = await fetch('/api/moderation/jail', {
+    const res = await fetch(apiUrl('/api/moderation/jail'), {
       method: 'POST',
       credentials: 'include',
       headers: buildHeaders(true),
@@ -325,7 +326,7 @@ export async function unjailPlayerById(
   reportId?: string
 ): Promise<{ ok: boolean; error?: string }> {
   try {
-    const res = await fetch('/api/moderation/unjail', {
+    const res = await fetch(apiUrl('/api/moderation/unjail'), {
       method: 'POST',
       credentials: 'include',
       headers: buildHeaders(true),
@@ -344,7 +345,7 @@ export async function setPlayerRoleById(
   reason = 'تحديث صلاحيات من الأدمن'
 ): Promise<{ ok: boolean; error?: string }> {
   try {
-    const res = await fetch('/api/admin/set-role', {
+    const res = await fetch(apiUrl('/api/admin/set-role'), {
       method: 'POST',
       credentials: 'include',
       headers: buildHeaders(true),
@@ -359,7 +360,7 @@ export async function setPlayerRoleById(
 
 export async function dismissReportById(reportId: string): Promise<boolean> {
   try {
-    const res = await fetch(`/api/admin/reports/${encodeURIComponent(reportId)}/dismiss`, {
+    const res = await fetch(apiUrl(`/api/admin/reports/${encodeURIComponent(reportId)}/dismiss`), {
       method: 'POST',
       credentials: 'include',
       headers: buildHeaders(false),
@@ -374,7 +375,7 @@ export async function changeCharacterName(
   newName: string
 ): Promise<{ ok: true; profile: SaveProfile } | { ok: false; error: string }> {
   try {
-    const res = await fetch('/api/profile/change-name', {
+    const res = await fetch(apiUrl('/api/profile/change-name'), {
       method: 'POST',
       credentials: 'include',
       headers: buildHeaders(true),
@@ -398,7 +399,7 @@ export async function lookupPlayerById(playerId: string): Promise<{
   error?: string;
 }> {
   try {
-    const res = await fetch(`/api/admin/lookup/${encodeURIComponent(playerId.trim())}`, {
+    const res = await fetch(apiUrl(`/api/admin/lookup/${encodeURIComponent(playerId.trim())}`), {
       method: 'GET',
       credentials: 'include',
       headers: buildHeaders(false),
@@ -421,7 +422,7 @@ export async function createPasswordResetLink(
   reason: string
 ): Promise<{ ok: boolean; resetUrl?: string; expiresAt?: number; error?: string }> {
   try {
-    const res = await fetch('/api/admin/reset-link', {
+    const res = await fetch(apiUrl('/api/admin/reset-link'), {
       method: 'POST',
       credentials: 'include',
       headers: buildHeaders(true),
@@ -447,7 +448,7 @@ export async function redeemPasswordResetToken(
   newPassword: string
 ): Promise<{ ok: boolean; error?: string }> {
   try {
-    const res = await fetch('/api/auth/reset-password', {
+    const res = await fetch(apiUrl('/api/auth/reset-password'), {
       method: 'POST',
       credentials: 'include',
       headers: buildHeaders(true),
@@ -466,7 +467,7 @@ export async function searchFriendsByQuery(query: string): Promise<{
   error?: string;
 }> {
   try {
-    const res = await fetch(`/api/friends/search?q=${encodeURIComponent(query.trim())}`, {
+    const res = await fetch(apiUrl(`/api/friends/search?q=${encodeURIComponent(query.trim())}`), {
       method: 'GET',
       credentials: 'include',
       headers: buildHeaders(false),
@@ -487,7 +488,7 @@ export async function fetchFriendsList(): Promise<{
   friends: import('../types/game').FriendSearchResult[];
 }> {
   try {
-    const res = await fetch('/api/friends/list', {
+    const res = await fetch(apiUrl('/api/friends/list'), {
       method: 'GET',
       credentials: 'include',
       headers: buildHeaders(false),
@@ -508,7 +509,7 @@ export async function addFriendById(targetId: string): Promise<{
   error?: string;
 }> {
   try {
-    const res = await fetch('/api/friends/add', {
+    const res = await fetch(apiUrl('/api/friends/add'), {
       method: 'POST',
       credentials: 'include',
       headers: buildHeaders(true),
@@ -530,7 +531,7 @@ export async function removeFriendById(targetId: string): Promise<{
   friends?: string[];
 }> {
   try {
-    const res = await fetch(`/api/friends/${encodeURIComponent(targetId)}`, {
+    const res = await fetch(apiUrl(`/api/friends/${encodeURIComponent(targetId)}`), {
       method: 'DELETE',
       credentials: 'include',
       headers: buildHeaders(false),
@@ -548,7 +549,7 @@ export async function sendAdminAnnouncement(payload: {
   senderImage?: string;
 }): Promise<{ ok: boolean; announcement?: import('../types/game').AdminAnnouncement; error?: string }> {
   try {
-    const res = await fetch('/api/admin/announce', {
+    const res = await fetch(apiUrl('/api/admin/announce'), {
       method: 'POST',
       credentials: 'include',
       headers: buildHeaders(true),

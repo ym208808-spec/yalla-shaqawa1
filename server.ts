@@ -60,7 +60,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
-const DATA_DIR = path.resolve(__dirname, '.sanaland-data');
+const DATA_DIR = process.env.DATA_DIR
+  ? path.resolve(process.env.DATA_DIR)
+  : path.resolve(__dirname, '.sanaland-data');
 const ACCOUNTS_FILE = path.join(DATA_DIR, 'accounts.json');
 const SESSIONS_FILE = path.join(DATA_DIR, 'sessions.json');
 const REPORTS_FILE = path.join(DATA_DIR, 'reports.json');
@@ -71,6 +73,12 @@ const SESSION_COOKIE = 'sanaland_sid';
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const RESET_TOKEN_TTL_MS = 15 * 60 * 1000;
 const ADMIN_EMAIL = normalizeEmail(process.env.ADMIN_EMAIL || 'egytown5@gmail.com');
+const APP_ORIGINS = new Set(
+  (process.env.APP_ORIGIN || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean)
+);
 
 interface StoredAccount {
   playerId: string;
@@ -850,6 +858,23 @@ async function startServer() {
 
   const app = express();
   app.set('trust proxy', 1);
+  app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    if (!origin) return next();
+
+    const sameOrigin = origin === `${req.protocol}://${req.get('host')}`;
+    if (!sameOrigin && !APP_ORIGINS.has(origin)) {
+      return res.status(403).json({ error: 'Origin not allowed.' });
+    }
+
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization,Content-Type,X-Requested-With');
+    res.setHeader('Vary', 'Origin');
+    if (req.method === 'OPTIONS') return res.sendStatus(204);
+    next();
+  });
   app.use(express.json({ limit: '512kb' }));
 
   app.get('/api/health', (_req, res) => {
@@ -1932,7 +1957,22 @@ async function startServer() {
   });
 
   const server = http.createServer(app);
-  const wss = new WebSocketServer({ server, path: '/ws' });
+  const wss = new WebSocketServer({
+    server,
+    path: '/ws',
+    verifyClient: ({ origin, req }, done) => {
+      if (!origin) return done(true);
+      const forwardedHost = req.headers['x-forwarded-host'];
+      const host = (Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost)?.split(',')[0].trim()
+        || req.headers.host;
+      const forwardedProto = req.headers['x-forwarded-proto'];
+      const protocol = (Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto)?.split(',')[0].trim()
+        || 'http';
+      const sameOrigin = origin === `${protocol}://${host}`;
+      const allowed = sameOrigin || APP_ORIGINS.has(origin);
+      done(allowed, allowed ? undefined : 403, allowed ? undefined : 'Origin not allowed.');
+    },
+  });
 
   wss.on('connection', (ws) => {
     const conn: ClientConnection = {

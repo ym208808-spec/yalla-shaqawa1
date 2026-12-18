@@ -21,6 +21,7 @@ import type {
   UserRole,
 } from '../types/game';
 import { sound } from '../utils/sound';
+import { webSocketUrl } from '../utils/apiUrl';
 
 interface UseMultiplayerSocketProps {
   active: boolean;
@@ -227,9 +228,7 @@ export function useMultiplayerSocket({
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
     const connect = () => {
-      const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const url = `${proto}//${window.location.host}/ws`;
-      const ws = new WebSocket(url);
+      const ws = new WebSocket(webSocketUrl());
       wsRef.current = ws;
 
       ws.onopen = () => {
