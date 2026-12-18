@@ -1,0 +1,6 @@
+{
+  "name": "سَنالاند - عالم افتراضي ودردشة",
+  "description": "لعبة عالم افتراضي أيزومتري ثنائي الأبعاد للدردشة وتخصيص الشخصيات وتزيين الشقق والألعاب المصغرة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
