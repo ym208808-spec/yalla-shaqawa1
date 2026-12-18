@@ -30,7 +30,6 @@ import { AuthScreen } from './components/AuthScreen';
 import { AvatarPreviewCanvas } from './components/AvatarPreviewCanvas';
 import { BackpackModal } from './components/BackpackModal';
 import { BottomDockBar } from './components/BottomDockBar';
-import { EntryScreen } from './components/EntryScreen';
 import { FriendsModal } from './components/FriendsModal';
 import { FurnitureShopModal } from './components/FurnitureShopModal';
 import { GiftModal } from './components/GiftModal';
@@ -62,7 +61,6 @@ import { useMultiplayerSocket } from './hooks/useMultiplayerSocket';
 import type {
   AdminAnnouncement,
   ApartmentTheme,
-  AuthSessionInfo,
   AvatarAppearance,
   AvatarPose,
   CaughtFishEntry,
@@ -83,21 +81,17 @@ import type {
   ShopItem,
 } from './types/game';
 import {
-  fetchCurrentSession,
   fetchModerationDashboard,
   jailPlayerById,
   linkPartnerByQuery,
-  logoutAccount,
-  registerAccount,
-  saveServerProfile,
   sendAdminAnnouncement,
   submitChatReport,
   unlinkPartner,
 } from './utils/authApi';
 import { sound } from './utils/sound';
-import { createInitialProfile } from './utils/storage';
+import { createInitialProfile, saveProfile } from './utils/storage';
 
-type GamePhase = 'LOADING' | 'AUTH' | 'CHARACTER_SETUP' | 'PLAYING';
+type GamePhase = 'LOADING' | 'AUTH' | 'PLAYING';
 
 type SeaFishingState =
   | { phase: 'idle' }
@@ -175,11 +169,6 @@ function resizePersonaImage(file: File): Promise<string> {
 
 export default function App() {
   const [profile, setProfile] = useState<SaveProfile>(() => createInitialProfile(''));
-  const [accountEmail, setAccountEmail] = useState<string>('');
-  const [pendingSignup, setPendingSignup] = useState<{
-    email: string;
-    password: string;
-  } | null>(null);
   const initialRoomFromUrl = useMemo<RoomId>(() => {
     if (typeof window === 'undefined') return 'boulevard';
     const param = new URLSearchParams(window.location.search).get('room') as RoomId | null;
@@ -188,17 +177,6 @@ export default function App() {
 
   const [phase, setPhase] = useState<GamePhase>('LOADING');
   const [roomId, setRoomId] = useState<RoomId>(initialRoomFromUrl);
-  const bootSessionRef = useRef<{ done: boolean; session: AuthSessionInfo | null }>({
-    done: false,
-    session: null,
-  });
-  const skipNextServerSyncRef = useRef(false);
-
-  const [resetToken, setResetToken] = useState<string | null>(() => {
-    if (typeof window === 'undefined') return null;
-    return new URLSearchParams(window.location.search).get('resetToken');
-  });
-
   // Modals & drawers
   const [showShop, setShowShop] = useState(false);
   const [showFurnitureShop, setShowFurnitureShop] = useState(false);
@@ -308,60 +286,14 @@ export default function App() {
   const hoverTileRef = useRef<{ x: number; y: number } | null>(null);
   const bubblesRef = useRef<ChatBubble[]>([]);
 
-  // Check existing server session while splash cover loads
+  // Persist all local game progress in this browser.
   useEffect(() => {
-    let cancelled = false;
-    fetchCurrentSession()
-      .then((session) => {
-        if (cancelled) return;
-        bootSessionRef.current = { done: true, session };
-      })
-      .catch(() => {
-        if (!cancelled) {
-          bootSessionRef.current = { done: true, session: null };
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  // Persist profile changes to server database whenever playing
-  useEffect(() => {
-    if (phase !== 'PLAYING' || !accountEmail) return;
-    if (skipNextServerSyncRef.current) {
-      skipNextServerSyncRef.current = false;
-      return;
-    }
+    if (phase !== 'PLAYING') return;
     const timer = setTimeout(() => {
-      void saveServerProfile({
-        avatar: profile.avatar,
-        sanil: profile.sanil,
-        gems: profile.gems,
-        xp: profile.xp,
-        achievements: profile.achievements,
-        claimedAchievements: profile.claimedAchievements,
-        ownedRods: profile.ownedRods,
-        equippedRod: profile.equippedRod,
-        fishInventory: profile.fishInventory,
-        caughtFishEntries: profile.caughtFishEntries,
-        fishCaughtTotal: profile.fishCaughtTotal,
-        mood: profile.mood,
-        language: profile.language,
-        apartmentTheme: profile.apartmentTheme,
-        announcementPersona: profile.announcementPersona,
-        profileImage: profile.profileImage === undefined ? null : profile.profileImage,
-        profileColor: profile.profileColor,
-        bio: profile.bio,
-        ownedItems: profile.ownedItems,
-        furnitureInventory: profile.furnitureInventory,
-        apartmentLayout: profile.apartmentLayout,
-        dailyBonusLastClaimed: profile.dailyBonusLastClaimed,
-        questsCompleted: profile.questsCompleted,
-      });
+      saveProfile(profile);
     }, 300);
     return () => clearTimeout(timer);
-  }, [profile, phase, accountEmail]);
+  }, [profile, phase]);
 
   // Toast helper
   const showToast = useCallback((msg: string) => {
@@ -609,7 +541,6 @@ export default function App() {
       bubblesRef.current = next;
     },
     onPlayerJailed: (reason, bannedUntil) => {
-      skipNextServerSyncRef.current = true;
       setProfile((prev) => ({
         ...prev,
         inPrison: true,
@@ -622,7 +553,6 @@ export default function App() {
       showToast(`تم حظرك وإرسالك إلى السجن: ${reason}`);
     },
     onPlayerUnjailed: () => {
-      skipNextServerSyncRef.current = true;
       setProfile((prev) => ({
         ...prev,
         inPrison: false,
@@ -641,7 +571,6 @@ export default function App() {
       setActiveAnnouncement(announcement);
     },
     onRoleUpdated: (newRole) => {
-      skipNextServerSyncRef.current = true;
       setProfile((prev) => ({
         ...prev,
         role: newRole,
@@ -674,7 +603,6 @@ export default function App() {
       }
       if (blockedIds) {
         setPhoneBlockedIds(blockedIds);
-        skipNextServerSyncRef.current = true;
         setProfile((prev) => ({ ...prev, blockedIds }));
       }
     },
@@ -700,7 +628,6 @@ export default function App() {
     },
     onPhoneBlockedUpdated: (blockedIds) => {
       setPhoneBlockedIds(blockedIds);
-      skipNextServerSyncRef.current = true;
       setProfile((prev) => ({ ...prev, blockedIds }));
     },
     onPhoneFbPosted: (post) => {
@@ -713,7 +640,6 @@ export default function App() {
       setPhoneFbPosts((prev) => prev.map((p) => (p.id === post.id ? post : p)));
     },
     onGiftState: (sanil, giftInventory, receivedGifts, notice) => {
-      skipNextServerSyncRef.current = true;
       setProfile((prev) => ({
         ...prev,
         sanil,
@@ -723,7 +649,6 @@ export default function App() {
       if (notice) showToast(notice);
     },
     onGiftReceived: (entry, receivedGifts) => {
-      skipNextServerSyncRef.current = true;
       setProfile((prev) => ({ ...prev, receivedGifts }));
       setIncomingGiftBanner(entry);
       showToast(`وصلك هدية (${entry.giftName}) من ${entry.fromName} 🎁`);
@@ -759,10 +684,8 @@ export default function App() {
     [roomId, profile.inPrison, profile.role, forceEnterRoom, showToast]
   );
 
-  const enterPlayingWithSession = useCallback(
-    (email: string, loadedProfile: SaveProfile) => {
-      skipNextServerSyncRef.current = true;
-      setAccountEmail(email);
+  const enterPlayingWithProfile = useCallback(
+    (loadedProfile: SaveProfile) => {
       setProfile(loadedProfile);
       setPhoneBlockedIds(loadedProfile.blockedIds || []);
       setAnnounceSenderName(
@@ -806,54 +729,15 @@ export default function App() {
       cameraRef.current.y = screen.y - 30;
       setRoomId(startRoomId);
       setPhase('PLAYING');
-      void refreshPendingReports(loadedProfile.role);
     },
-    [initialRoomFromUrl, refreshPendingReports]
+    [initialRoomFromUrl]
   );
 
-  const handleSplashComplete = useCallback(async () => {
-    if (resetToken) {
-      setPhase('AUTH');
-      return;
-    }
-    let session = bootSessionRef.current.session;
-    if (!bootSessionRef.current.done) {
-      session = await fetchCurrentSession();
-    }
-    if (session) {
-      enterPlayingWithSession(session.email, session.profile);
-    } else {
-      setPhase('AUTH');
-    }
-  }, [enterPlayingWithSession, resetToken]);
+  const handleSplashComplete = useCallback(() => {
+    setPhase('AUTH');
+  }, []);
 
-  // Register account & enter city from character setup
-  const handleEnterCity = async (
-    name: string,
-    avatar: AvatarAppearance
-  ): Promise<string | null> => {
-    if (!pendingSignup) {
-      setPhase('AUTH');
-      return 'انتهت خطوة التسجيل، أدخل البريد الإلكتروني وكلمة المرور مجدداً.';
-    }
-    const res = await registerAccount({
-      email: pendingSignup.email,
-      password: pendingSignup.password,
-      name,
-      avatar,
-    });
-    if (!res.ok) {
-      sound.playError();
-      return res.error;
-    }
-    sound.playDoor();
-    setPendingSignup(null);
-    enterPlayingWithSession(res.session.email, res.session.profile);
-    return null;
-  };
-
-  const handleLogout = useCallback(async () => {
-    await logoutAccount();
+  const handleLogout = useCallback(() => {
     remotePlayersRef.current.clear();
     setRemotePlayersList([]);
     bubblesRef.current = [];
@@ -883,8 +767,6 @@ export default function App() {
     setActiveNpc(null);
     setActiveProfilePlayer(null);
     setActiveMiniGame(null);
-    setAccountEmail('');
-    setPendingSignup(null);
     setProfile(createInitialProfile(''));
     setPhase('AUTH');
   }, []);
@@ -2057,36 +1939,10 @@ export default function App() {
   if (phase === 'AUTH') {
     return (
       <AuthScreen
-        resetToken={resetToken}
-        onClearResetToken={() => {
-          setResetToken(null);
-          if (typeof window !== 'undefined' && window.location.search.includes('resetToken')) {
-            const url = new URL(window.location.href);
-            url.searchParams.delete('resetToken');
-            window.history.replaceState({}, '', url.pathname + url.search);
-          }
-        }}
-        onProceedSignup={(email, password) => {
-          setPendingSignup({ email, password });
-          setProfile(createInitialProfile(''));
-          setPhase('CHARACTER_SETUP');
-        }}
-        onLoggedIn={(email, loadedProfile) => {
+        onLoggedIn={(loadedProfile) => {
           sound.playDoor();
-          enterPlayingWithSession(email, loadedProfile);
+          enterPlayingWithProfile(loadedProfile);
         }}
-      />
-    );
-  }
-
-  if (phase === 'CHARACTER_SETUP') {
-    return (
-      <EntryScreen
-        initialName=""
-        initialAvatar={profile.avatar}
-        accountEmail={pendingSignup?.email}
-        onBackToAuth={() => setPhase('AUTH')}
-        onEnterCity={handleEnterCity}
       />
     );
   }
@@ -3107,25 +2963,17 @@ export default function App() {
           gems={profile.gems}
           onBuyItem={handleBuyItem}
           onSave={async (_newName, newAvatar) => {
-            const res = await saveServerProfile({
-              avatar: newAvatar,
-            });
-            if (!res.ok) {
-              sound.playError();
-              return res.error;
-            }
-            skipNextServerSyncRef.current = true;
-            localPlayerRef.current.avatar = res.profile.avatar;
-            setProfile(res.profile);
+            setProfile((prev) => ({ ...prev, avatar: newAvatar }));
+            localPlayerRef.current.avatar = newAvatar;
             sendMessage({
               type: 'player:avatar',
-              avatar: res.profile.avatar,
-              name: res.profile.name,
-              level: res.profile.level,
-              holdingRod: res.profile.equippedRod,
-              profileImage: res.profile.profileImage,
-              profileColor: res.profile.profileColor,
-              bio: res.profile.bio,
+              avatar: newAvatar,
+              name: profile.name,
+              level: profile.level,
+              holdingRod: profile.equippedRod,
+              profileImage: profile.profileImage,
+              profileColor: profile.profileColor,
+              bio: profile.bio,
             });
             showToast('تم تحديث مظهر شخصيتك!');
             return null;
@@ -3158,7 +3006,6 @@ export default function App() {
           onLinkPartner={async (query) => {
             const res = await linkPartnerByQuery(query);
             if (!res.ok) return res.error;
-            skipNextServerSyncRef.current = true;
             setProfile(res.profile);
             localPlayerRef.current.partnerId = res.profile.partnerId;
             localPlayerRef.current.partnerName = res.profile.partnerName;
@@ -3184,7 +3031,6 @@ export default function App() {
           onUnlinkPartner={async () => {
             const res = await unlinkPartner();
             if (!res.ok) return res.error;
-            skipNextServerSyncRef.current = true;
             setProfile(res.profile);
             localPlayerRef.current.partnerId = undefined;
             localPlayerRef.current.partnerName = undefined;
@@ -3403,7 +3249,6 @@ export default function App() {
           }}
           onUpdateProfileDetails={handleUpdateCustomProfile}
           onNameChanged={(updatedProfile) => {
-            skipNextServerSyncRef.current = true;
             setProfile(updatedProfile);
             localPlayerRef.current.name = updatedProfile.name;
             sendMessage({

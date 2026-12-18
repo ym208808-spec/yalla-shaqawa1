@@ -2,9 +2,9 @@
 
 @layer base {
   :root {
-    --font-display: 'Cairo', sans-serif;
-    --font-body: 'Tajawal', sans-serif;
-    --font-mono: 'IBM Plex Mono', monospace;
+    --font-display: Tahoma, Arial, sans-serif;
+    --font-body: Tahoma, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, monospace;
   }
 
   body {

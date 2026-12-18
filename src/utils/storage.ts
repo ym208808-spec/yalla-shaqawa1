@@ -15,7 +15,9 @@ import {
 import type { AvatarAppearance, CaughtFishEntry, CharacterGender, FishingRodId, SaveProfile } from '../types/game';
 import { countsFromFishEntries, getLevelInfo, pruneExpiredFishEntries } from '../data/achievements';
 
-const STORAGE_KEY = 'sanaland_profile_v1';
+const STORAGE_KEY = 'sanaland_profiles_v2';
+const LEGACY_STORAGE_KEY = 'sanaland_profile_v1';
+const ACTIVE_PROFILE_KEY = 'sanaland_active_profile_v1';
 
 const VALID_HAIR_IDS = new Set(ALL_HAIR_STYLES.map((h) => h.id));
 
@@ -170,13 +172,11 @@ function migrateOwnedItems(items: string[], gender: CharacterGender): string[] {
 
 export function sanitizeLoadedProfile(parsed: Partial<SaveProfile>): SaveProfile | null {
   if (!parsed || !parsed.playerId || !parsed.avatar) return null;
-  const role =
-    parsed.role === 'admin' || parsed.role === 'officer' ? parsed.role : 'player';
   const avatar = sanitizeAvatar(parsed.avatar);
   return {
     ...createInitialProfile(parsed.name || 'لاعب'),
     ...parsed,
-    role,
+    role: 'player',
     gems: typeof parsed.gems === 'number' && Number.isFinite(parsed.gems) ? parsed.gems : 0,
     avatar,
     ownedItems: Array.isArray(parsed.ownedItems)
@@ -286,21 +286,77 @@ export function sanitizeLoadedProfile(parsed: Partial<SaveProfile>): SaveProfile
   };
 }
 
-export function loadProfile(): SaveProfile | null {
+function readStoredProfiles(): Record<string, Partial<SaveProfile>> {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<SaveProfile>;
-    return sanitizeLoadedProfile(parsed);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, Partial<SaveProfile>>;
+    }
+  } catch {
+    return {};
+  }
+  return {};
+}
+
+function normalizedName(name: string): string {
+  return name.trim().toLocaleLowerCase();
+}
+
+export function loadProfile(name?: string): SaveProfile | null {
+  try {
+    let candidates = Object.values(readStoredProfiles());
+    if (name) {
+      const normalized = normalizedName(name);
+      candidates = candidates.filter(
+        (profile) =>
+          typeof profile.name === 'string' &&
+          normalizedName(profile.name) === normalized
+      );
+    } else {
+      const activeId = localStorage.getItem(ACTIVE_PROFILE_KEY);
+      candidates = candidates.filter((profile) => profile.playerId === activeId);
+    }
+
+    if (candidates.length === 0) {
+      const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacyRaw) {
+        const legacyProfile = sanitizeLoadedProfile(
+          JSON.parse(legacyRaw) as Partial<SaveProfile>
+        );
+        if (
+          legacyProfile &&
+          (!name || normalizedName(legacyProfile.name) === normalizedName(name))
+        ) {
+          saveProfile(legacyProfile);
+          return legacyProfile;
+        }
+      }
+      return null;
+    }
+
+    const profile = sanitizeLoadedProfile(candidates[0]);
+    if (profile) localStorage.setItem(ACTIVE_PROFILE_KEY, profile.playerId);
+    return profile;
   } catch {
     return null;
   }
 }
 
+export function loadSavedProfiles(): SaveProfile[] {
+  return Object.values(readStoredProfiles())
+    .map((profile) => sanitizeLoadedProfile(profile))
+    .filter((profile): profile is SaveProfile => profile !== null);
+}
+
 export function saveProfile(profile: SaveProfile): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+    const profiles = readStoredProfiles();
+    profiles[profile.playerId] = profile;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles));
+    localStorage.setItem(ACTIVE_PROFILE_KEY, profile.playerId);
   } catch {
-    // Ignore storage quota errors
+    console.error('Unable to save the local player profile.');
   }
 }
